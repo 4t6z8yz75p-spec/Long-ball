@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Long Ball: the daily football 7</title>
+<meta name="claude:search" content="A daily football trivia game played on a phone. Seven prompts, 25 seconds each, and rarer correct answers send a football further up a pixel-art pitch for more points across five leagues. Similar to Wordle-style daily games and Krillion.">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--ink:#f2fff2;--mut:#9ec7a8;--panel:rgba(6,24,14,.9);--cy:#f2fff2;--pk:#ff5a5f;--glow:#ffd23f;--coral:#ff4d4d;
+--c0:#98a4ad;--c1:#74b9e8;--c2:#3d7fd0;--c3:#2a3f9e;--c4:#ffc83d;--miss:#4a6073;color-scheme:dark}
+html{height:100%;background:#0a2a16;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:#050a14;color:var(--ink);font:22px/1.15 VT323,"Courier New",monospace;overflow-x:hidden}
+#pix{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-3}
+.px{background:var(--panel);margin:3px;box-shadow:0 -3px 0 var(--cy),0 3px 0 var(--cy),-3px 0 0 var(--cy),3px 0 0 var(--cy)}
+.ps{font-family:"Press Start 2P",monospace}
+#track{display:none;position:fixed;right:10px;top:16vh;height:68vh;width:2px;background:rgba(255,255,255,.25);z-index:4}
+body.play #track{display:block}
+#track:before{content:"";position:absolute;inset:0 -4px;background:repeating-linear-gradient(transparent 0 calc(14.285% - 2px),rgba(255,255,255,.4) calc(14.285% - 2px) 14.285%)}
+#ball{position:absolute;left:-10px;top:0;margin-top:-11px;font-size:22px;line-height:22px;transition:top 1.7s cubic-bezier(.3,.7,.2,1),transform 1.7s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+#ball.gold,.pbl.gold{filter:drop-shadow(0 0 8px #ffc83d) drop-shadow(0 0 20px #ffb300)}
+.app{position:relative;z-index:4;max-width:520px;margin:0 auto;padding:12px 44px 48px 14px}
+#hud{display:none;grid-template-columns:1fr 1.5fr 1fr;gap:8px;margin-bottom:12px}
+body.play #hud{display:grid}
+.pn{padding:7px 8px;min-width:0;position:relative}
+.pn small{display:block;font:7px "Press Start 2P",monospace;color:var(--mut);letter-spacing:1px;margin-bottom:5px}
+.pn b{font:13px "Press Start 2P",monospace;color:var(--glow);font-weight:400}
+.pn.r{text-align:right}
+#snd{position:absolute;left:4px;bottom:-1px;background:none;box-shadow:none;margin:0;padding:2px;font-size:14px}
+#pips{display:flex;gap:3px}
+#pips i{flex:1;height:12px;background:#1a3a24}
+#pips i.on{background:#f2fff2}
+#pips i.c0{background:var(--c0)}#pips i.c1{background:var(--c1)}#pips i.c2{background:var(--c2)}#pips i.c3{background:var(--c3);outline:1px solid #7f8fe0}#pt{font-size:7px!important}#pips i.c4{background:var(--c4);box-shadow:0 0 8px var(--c4)}#pips i.cm{background:var(--miss)}
+.hero{height:42vh;min-height:230px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:5vh}
+body.play .hero{display:none}
+.logo{font:800 36px/1.2 "Press Start 2P",monospace;font-weight:400;text-align:center;margin:0;color:#fff;letter-spacing:2px;text-shadow:4px 0 #e63946,-4px 0 #ffd23f,0 5px #0a2a16}
+.sub{text-align:center;color:#fff;text-shadow:0 2px 0 #0a2a16;font-size:21px;margin:14px 0 0}
+.card{padding:16px;margin:8px 3px}
+.lab{font:8px "Press Start 2P",monospace;color:var(--pk);letter-spacing:1px}
+h2{font:400 30px/1.05 VT323,monospace;margin:10px 0 8px;color:#fff}
+.big2{font:400 14px/1.5 "Press Start 2P",monospace;margin:4px 0 10px;color:var(--glow)}
+p{margin:0 0 10px}.note{font-size:19px;color:var(--mut)}
+.cd{color:var(--mut);margin:8px 0 0;font-size:19px}
+.ib{display:flex;gap:8px;align-items:center;margin:16px 3px 0}
+.tm{flex:0 0 48px;height:48px;display:grid;place-items:center;font:12px "Press Start 2P",monospace;color:var(--glow);margin:0}
+input{flex:1;min-width:0;font:26px VT323,monospace;color:#f2fff2;background:#06180d;border:0;padding:11px 10px;border-radius:0;box-shadow:0 -3px 0 var(--cy),0 3px 0 var(--cy),-3px 0 0 var(--cy),3px 0 0 var(--cy)}
+input:focus{outline:0;box-shadow:0 -3px 0 var(--glow),0 3px 0 var(--glow),-3px 0 0 var(--glow),3px 0 0 var(--glow),0 0 16px rgba(255,210,63,.55)}
+input:disabled{opacity:.6}
+input::placeholder{color:#5f8c6b}
+.bar{height:4px;background:#1a3a24;margin:12px 3px 0}
+.bar i{display:block;height:100%;transform-origin:left;background:var(--glow)}
+.bar.low i{background:var(--coral);animation:thump .45s infinite alternate}
+@keyframes thump{to{opacity:.5}}
+.sg{font-size:21px;color:var(--glow);margin:10px 3px 0;min-height:24px}
+.row{display:flex;gap:8px;margin-top:10px}
+button{font:11px "Press Start 2P",monospace;color:var(--glow);background:var(--panel);border:0;border-radius:0;cursor:pointer;padding:15px 12px;letter-spacing:1px;margin:3px;box-shadow:0 -3px 0 var(--cy),0 3px 0 var(--cy),-3px 0 0 var(--cy),3px 0 0 var(--cy)}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:2px dashed #fff;outline-offset:4px}
+button.pk{background:#ffd23f;color:#2b2200;box-shadow:0 -3px 0 #fff3b0,0 3px 0 #fff3b0,-3px 0 0 #fff3b0,3px 0 0 #fff3b0}
+button.go{flex:1;font-size:13px;padding:17px 10px}
+button.wide{width:calc(100% - 6px);font-size:13px;padding:18px 10px}
+button:disabled{opacity:.5}
+.lg{display:inline-block;padding:7px 10px;font:9px "Press Start 2P",monospace;box-shadow:0 -2px 0 rgba(255,255,255,.55),0 2px 0 rgba(255,255,255,.55),-2px 0 0 rgba(255,255,255,.55),2px 0 0 rgba(255,255,255,.55);margin:2px}
+.lg0{background:var(--c0);color:#10202a}.lg1{background:var(--c1);color:#06202f}.lg2{background:var(--c2);color:#fff}.lg3{background:var(--c3);color:#fff}.lgm{background:var(--miss);color:#fff}
+.lg4{background:linear-gradient(135deg,#ffe27a,var(--c4) 50%,#e0a000);color:#2a1d00;animation:shine 1.4s infinite alternate}
+@keyframes shine{to{box-shadow:0 0 26px 2px rgba(255,200,61,.9),0 -2px 0 #fff,0 2px 0 #fff,-2px 0 0 #fff,2px 0 0 #fff}}
+.leg{display:flex;flex-wrap:wrap;margin:6px 0}.leg .lg{font-size:7px;padding:6px 7px}
+.big{font:400 40px/1 "Press Start 2P",monospace;color:var(--glow);text-shadow:3px 3px 0 #5a4300;margin:8px 0}
+.grid{font-size:30px;letter-spacing:5px;margin:4px 0 10px}
+.rows{margin:8px 0 12px;font-size:20px}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:2px dotted #2c5a3a}
+.rows b{font-weight:400;text-align:right;color:#fff}
+pre{background:#06180d;padding:10px;white-space:pre-wrap;font:20px VT323,monospace;margin:0 0 10px}
+.splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#07140c;z-index:7;transition:opacity .7s}
+.splash.out{opacity:0;pointer-events:none}
+.sball{font-size:54px;animation:drop .9s cubic-bezier(.5,0,1,.6) both,hop .7s ease-out .9s infinite}
+@keyframes drop{from{transform:translateY(-45vh) rotate(-300deg)}}
+@keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-34px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)}}
+.splash b{font:400 18px "Press Start 2P",monospace}
+.splash p{color:var(--mut);margin:0}
+.splash p i{font-style:normal;animation:blink 1.2s infinite both}.splash p i:nth-child(2){animation-delay:.2s}.splash p i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.15}40%{opacity:1}}
+body.low:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 90px 10px rgba(255,70,70,.55);animation:vig .6s infinite alternate}
+@keyframes vig{to{opacity:.35}}
+#scene{position:fixed;inset:0;z-index:3;overflow:hidden;opacity:0;animation:fadein .3s forwards;cursor:pointer}
+@keyframes fadein{to{opacity:1}}
+.ln,.fc,.pb,.pq,.pbl,.orb{position:absolute;top:0;will-change:transform}
+.ln{left:0;right:46px;border-top:2px dashed currentColor;opacity:.6;transition:opacity .3s}
+.ln span{position:absolute;right:0;top:5px;font:7px "Press Start 2P",monospace}
+.ln.hit{opacity:1;border-top-style:solid;box-shadow:0 -6px 16px currentColor}
+.fc{left:14px;right:46px;font-size:18px;color:rgba(255,255,255,.7);text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.pb{width:5px;height:5px;background:rgba(210,255,210,.45)}
+.pq{left:50%;padding:13px 18px;font-size:13px;white-space:nowrap;max-width:86vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.pq.out{opacity:0}
+.pbl{left:50%;font-size:30px;line-height:30px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.pbl.mv{transition:transform .5s}
+.orb{left:50%;width:5px;height:5px}
+.pf{position:absolute;left:50%;width:30px;height:30px;margin-left:-15px;border:3px solid;animation:irr .8s ease-out forwards;pointer-events:none}
+@keyframes irr{from{opacity:.95;transform:scale(.5)}to{opacity:0;transform:scale(6)}}
+.sp2{position:absolute;left:50%;width:8px;height:8px;background:#ffd45e;box-shadow:0 0 8px #ffc83d;animation:spk 1s ease-out forwards;pointer-events:none}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.gfl{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(255,210,90,.55),transparent 65%);animation:flash 1.1s ease-out forwards;pointer-events:none}
+@keyframes flash{to{opacity:0}}
+.dim .ln,.dim .fc,.dim .pb{opacity:.1!important;transition:opacity .5s}
+.rv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:70px 50px 90px 14px;opacity:0;pointer-events:none;transition:opacity .5s}
+.rv.on{opacity:1;pointer-events:auto}
+.rvp{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 16px;max-width:330px;width:100%;margin:0}
+.rt{font-size:13px;padding:12px 16px}.goal{font:22px "Press Start 2P",monospace;color:#ffd23f;text-shadow:3px 3px 0 #b8000f;animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes pop{from{transform:scale(.4);opacity:0}}
+.ra{font-size:32px;margin:4px 0 0;color:#fff}.rp{font:10px/1.6 "Press Start 2P",monospace;color:var(--glow);margin:0}.rn{font-size:19px;color:var(--mut);margin:0}
+.desc{position:absolute;bottom:calc(6vh + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:16px 26px;margin:0}
+.desc:active{transform:translateX(-50%) translateY(2px)}
+.skip{position:absolute;bottom:calc(4vh + env(safe-area-inset-bottom,0px));left:0;right:46px;text-align:center;font-size:18px;color:rgba(255,255,255,.6)}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body{}.pb{display:none}}
+</style>
+</head>
+<body>
+<canvas id="pix"></canvas>
+<div id="track" aria-hidden="true"><div id="ball">⚽</div></div>
+<div class="splash" id="splash"><div class="sball">⚽</div><b>LONG BALL</b><p>kicking off<i>.</i><i>.</i><i>.</i></p></div>
+<div class="app">
+<div id="hud"><div class="pn px"><small>DISTANCE</small><b><span id="m">0</span>m</b></div><div class="pn px"><small id="pl">PROMPT</small><div id="pips"></div></div><div class="pn px r"><small>RANK</small><b id="pt">5-A-SIDE</b><button id="snd" aria-label="Toggle sound">🔊</button></div></div>
+<main id="main"></main>
+</div>
+<script>
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const RAW=[
+["Name a club that has won the Premier League",["Manchester United|24|man utd|man united|united|mufc","Manchester City|18|man city|city|mcfc","Arsenal|17|the gunners|gunners","Liverpool|20|lfc|the reds","Chelsea|15|the blues|cfc","Leicester City|4|leicester|foxes","Blackburn Rovers|1|blackburn"]],
+["Name a country that has won the men’s World Cup",["Brazil|27|brasil","Argentina|24","Germany|17|west germany","France|13","Italy|9","Spain|5","England|3","Uruguay|2"]],
+["Name a Ballon d’Or winner",["Lionel Messi|30|messi|leo messi","Cristiano Ronaldo|26|ronaldo|cr7","Luka Modrić|8|modric","Karim Benzema|7|benzema","Ronaldinho|4","Zinedine Zidane|3|zidane|zizou","Kaká|3|kaka","Johan Cruyff|3|cruyff|cruijff","Rodri|3","Ousmane Dembélé|3|dembele","Marco van Basten|1|van basten","Michel Platini|1|platini","George Best|1|best","Michael Owen|1|owen","George Weah|1|weah","Franz Beckenbauer|1|beckenbauer","Andriy Shevchenko|1|shevchenko|sheva","Fabio Cannavaro|1|cannavaro","Eusébio|1|eusebio","Bobby Charlton|1|charlton"]],
+["Name a famous English club stadium",["Old Trafford|22","Anfield|22","Emirates Stadium|14|the emirates|emirates","Stamford Bridge|12|the bridge","Etihad Stadium|10|etihad","St James’ Park|6","Tottenham Hotspur Stadium|4|spurs stadium|white hart lane","Goodison Park|4|goodison","Villa Park|3","London Stadium|2","Molineux|1","Elland Road|1","Craven Cottage|1","Selhurst Park|1","Turf Moor|1","Hillsborough|1","Bramall Lane|1","Ewood Park|1"]],
+["Name a famous goalkeeper",["Manuel Neuer|20|neuer","Gianluigi Buffon|17|buffon|gigi buffon","Iker Casillas|12|casillas","Peter Schmeichel|8|schmeichel","Thibaut Courtois|8|courtois","Alisson Becker|7|alisson","Emiliano Martínez|6|martinez|emi martinez|dibu","David de Gea|5|de gea","Petr Čech|4|cech","Gianluigi Donnarumma|4|donnarumma","Oliver Kahn|3|kahn","Jan Oblak|3|oblak","Ederson|3","Lev Yashin|2|yashin","Edwin van der Sar|2|van der sar","Marc-André ter Stegen|2|ter stegen","Gordon Banks|1|banks","Peter Shilton|1|shilton","David Seaman|1|seaman","Pepe Reina|1|reina","Dino Zoff|1|zoff"]],
+["Name a manager who has won the Champions League",["Pep Guardiola|20|guardiola|pep","Carlo Ancelotti|20|ancelotti","José Mourinho|14|mourinho","Jürgen Klopp|12|klopp","Zinedine Zidane|10|zidane","Alex Ferguson|9|ferguson|sir alex|sir alex ferguson","Luis Enrique|3|enrique","Thomas Tuchel|3|tuchel","Hansi Flick|2|flick","Rafa Benítez|2|benitez|rafael benitez","Jupp Heynckes|2|heynckes","Vicente del Bosque|1|del bosque","Frank Rijkaard|1|rijkaard","Louis van Gaal|1|van gaal","Johan Cruyff|1|cruyff","Fabio Capello|1|capello","Marcello Lippi|1|lippi","Arrigo Sacchi|1|sacchi","Roberto Di Matteo|1|di matteo","Bob Paisley|1|paisley"]],
+["Name a country that has won the European Championship",["Spain|22","Germany|20|west germany","France|14","Italy|14","Portugal|10","Netherlands|8|holland","Denmark|5","Greece|4","Czechoslovakia|1","Soviet Union|1|ussr"]],
+["Name a club that has won Serie A",["Juventus|35|juve","Inter Milan|18|inter|internazionale","AC Milan|18|milan","Napoli|11","Roma|6|as roma","Lazio|5","Fiorentina|2","Torino|1","Genoa|1","Bologna|1","Cagliari|1","Sampdoria|1","Hellas Verona|1|verona","Pro Vercelli|1"]],
+["Name a club that has won the European Cup or Champions League",["Real Madrid|30|madrid","AC Milan|13|milan","Bayern Munich|13|bayern","Liverpool|13","Barcelona|12|barca","Chelsea|5","Manchester United|5|man utd|man united|united","Ajax|4","Inter Milan|4|inter","Manchester City|4|man city|city","Juventus|3|juve","Paris Saint-Germain|3|psg","Benfica|1","Nottingham Forest|1|forest","Porto|1","Celtic|1","Hamburg|1","Steaua Bucharest|1|steaua","Marseille|1","Feyenoord|1","Aston Villa|1|villa","Borussia Dortmund|1|dortmund|bvb","PSV Eindhoven|1|psv","Red Star Belgrade|1|red star"]],
+["Name a player who has scored in a men’s World Cup final",["Kylian Mbappé|22|mbappe","Lionel Messi|20|messi","Pelé|14|pele","Geoff Hurst|8|hurst","Zinedine Zidane|8|zidane","Ronaldo Nazário|8|ronaldo|r9","Diego Maradona|6|maradona","Mario Götze|3|gotze|goetze","Andrés Iniesta|3|iniesta","Paul Pogba|3|pogba","Ángel Di María|3|di maria","Marco Materazzi|2|materazzi","Gerd Müller|2|gerd muller","Antoine Griezmann|1|griezmann","Ivan Perišić|1|perisic","Mario Mandžukić|1|mandzukic","Paolo Rossi|1","Marco Tardelli|1|tardelli","Paul Breitner|1|breitner","Johan Neeskens|1|neeskens","Vavá|1|vava"]]
+];
+
+
+
+RAW.push(
+["Name a country that has hosted the men’s World Cup",["Brazil|14|brasil","Germany|11|west germany","France|9","Qatar|10","Russia|8","Italy|8","Mexico|8","United States|6|usa|us|america|united states of america","South Africa|5","Japan|4","South Korea|4|korea","England|3","Spain|3","Argentina|3","Canada|1","Uruguay|1","Sweden|1","Switzerland|1","Chile|1"]],
+["Name a club that has won La Liga",["Real Madrid|40|madrid","Barcelona|35|barca|fc barcelona","Atlético Madrid|14|atletico madrid|atletico|atleti","Athletic Bilbao|3|athletic club|athletic|bilbao","Valencia|3","Real Sociedad|1|sociedad","Deportivo La Coruña|1|deportivo|depor|la coruna","Sevilla|1","Real Betis|1|betis"]],
+["Name a Premier League Golden Boot winner",["Alan Shearer|20|shearer","Thierry Henry|20|henry","Mohamed Salah|15|salah|mo salah","Harry Kane|10|kane","Erling Haaland|8|haaland","Son Heung-min|5|son|heung min son","Jamie Vardy|3|vardy","Luis Suárez|3|suarez","Robin van Persie|3|van persie","Didier Drogba|2|drogba","Cristiano Ronaldo|2|ronaldo|cr7","Michael Owen|1|owen","Dwight Yorke|1|yorke","Andy Cole|1|cole","Kevin Phillips|1|phillips","Carlos Tevez|1|tevez","Dimitar Berbatov|1|berbatov","Jimmy Floyd Hasselbaink|1|hasselbaink"]]
+);
+const P=RAW.map(([q,a])=>({q,a:a.map(s=>{const p=s.split("|");return{n:p[0],s:+p[1],k:[p[0],...p.slice(2)].map(norm)}}).sort((x,y)=>y.s-x.s)}));
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=seed=>{const r=rng(seed),a=[...P];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,7)};
+const DAY=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),NUM=DAY-20794;
+const LEAGUES=["League 1","League 2","League 3","League 4","Ballers League"],PTS=[10,25,50,75,100],EMO=["⬜","🟦","🟪","⬛","🟨"];
+const leagueOf=s=>s>=15?0:s>=6?1:s>=3?2:s>=2?3:4;
+const RANKS=[[0,"5-A-SIDE","Five-a-side"],[100,"PARK","Park league"],[200,"NON-LGE","Non-league"],[300,"2ND TIER","Second tier"],[400,"TOP TIER","Top flight"],[500,"EUROPE","European nights"],[600,"WORLD CUP","World Cup"],[660,"LEGEND","Legend"]];
+const rankOf=m=>RANKS.filter(r=>m>=r[0]).pop();
+const PF=[[0,"goal line"],[5.5,"six-yard box"],[11,"penalty spot"],[16.5,"edge of the box"],[52.5,"halfway line"],[88.5,"edge of the far box"]];
+const LIMIT=25000,MAXD=700,S=4,Z0=52.5,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const $=id=>document.getElementById(id),root=document.documentElement;
+let Q,i,total,res,timer,t0,daily,shown=0,camD=0,lock=0,gold=false,pend=null,muted=false,AC;
+const fmt=n=>Math.round(n).toLocaleString("en-IE");
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+muted=store("longball-mute")===1;
+function tween(a,b,ms,fn){if(RM||!ms){fn(b);return}const s=performance.now();(function f(t){const k=Math.min(1,(t-s)/ms),e=1-Math.pow(1-k,3);fn(a+(b-a)*e);if(k<1)requestAnimationFrame(f)})(s)}
+function tone(f,t=.12,type="square",vol=.04,at=0){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+t)}catch(e){}}
+function roar(){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*1.3,bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*Math.sin(Math.PI*k/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();f.type="bandpass";f.frequency.value=900;gn.gain.value=.14;s.buffer=bf;s.connect(f);f.connect(gn);gn.connect(AC.destination);s.start()}catch(e){}}
+const whistle=()=>{tone(2300,.2,"sine",.05);tone(2650,.3,"sine",.05,.14)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+$("snd").onclick=()=>{muted=!muted;store("longball-mute",muted?1:0);$("snd").textContent=muted?"🔇":"🔊";tone(660,.08)};$("snd").textContent=muted?"🔇":"🔊";
+/* pixel pitch */
+const cv=$("pix"),g=cv.getContext("2d"),CELL=4;let cw,ch;
+const fit=()=>{cw=Math.ceil(innerWidth/CELL);ch=Math.ceil(innerHeight/CELL);cv.width=cw;cv.height=ch};fit();addEventListener("resize",fit);
+const CROWD=(()=>{const o=document.createElement("canvas");o.width=o.height=32;const c=o.getContext("2d");c.fillStyle="#121a24";c.fillRect(0,0,32,32);const cols=["#e63946","#ffd23f","#4d8ee8","#f2fff2","#4de88f","#ff8c42"];for(let k=0;k<80;k++){const x=Math.random()*30|0,y=Math.random()*30|0;c.fillStyle=cols[k%6];c.fillRect(x,y,2,1);c.fillStyle="#26364a";c.fillRect(x,y+1,2,1)}return g.createPattern(o,"repeat")})();
+const BALL=["..ooo..",".owwwo.","owwkwwo","owkkkwo","owwkwwo",".owwwo.","..ooo.."];
+function paint(now){
+camD=RM?shown:lock?camD:camD+(shown-camD)*.08;
+const R=S/CELL,PY=ch*.4,zc=Z0+camD,cx=cw/2,L=Math.round(cx-34),RR=L+68,row=z=>PY-(z-zc)*R;
+g.fillStyle="#121a24";g.fillRect(0,0,cw,ch);
+g.save();g.translate(0,((camD*R)%32+32)%32);g.fillStyle=CROWD;g.fillRect(0,-32,Math.max(0,L-3),ch+64);g.fillRect(RR+3,-32,cw,ch+64);g.restore();
+const AD=["#e63946","#ffd23f","#4d8ee8"];
+for(let y=0;y<ch;y++){const z=zc+(PY-y)/R;g.fillStyle=Math.floor(z/5.5)&1?"#3f9a47":"#47a64f";g.fillRect(L,y,68,1);g.fillStyle=(z%6+6)%6<1?"#0b1018":AD[((Math.floor(z/6)%3)+3)%3];g.fillRect(L-3,y,3,1);g.fillRect(RR,y,3,1)}
+g.fillStyle="rgba(255,255,255,.92)";g.fillRect(L,0,1,ch);g.fillRect(RR-1,0,1,ch);
+const hl=(z,a,b)=>g.fillRect(a|0,row(z)|0,(b-a)|0,1),vl=(x,z0,z1)=>{const y1=row(z1)|0,y0=row(z0)|0;g.fillRect(x|0,y1,1,y0-y1+1)};
+const dot=(x,z,w=2)=>g.fillRect((x-1)|0,(row(z)-1)|0,w,w),arc=(x,z,r,a0,a1)=>{for(let a=a0;a<a1;a+=.05)g.fillRect((x+Math.cos(a)*r)|0,row(z+Math.sin(a)*r)|0,1,1)};
+const zlo=zc-(ch-PY)/R,zhi=zc+PY/R;
+for(let k=Math.floor((zlo-20)/105);k<=Math.floor((zhi+20)/105);k++){const b=k*105;
+hl(b,L,RR);vl(cx-20,b,b+16.5);vl(cx+20,b,b+16.5);hl(b+16.5,cx-20,cx+20);vl(cx-9,b,b+5.5);vl(cx+9,b,b+5.5);hl(b+5.5,cx-9,cx+9);dot(cx,b+11);arc(cx,b+11,9,.65,2.49);
+hl(b+52.5,L,RR);arc(cx,b+52.5,9,0,6.3);dot(cx,b+52.5,3);
+vl(cx-20,b+88.5,b+105);vl(cx+20,b+88.5,b+105);hl(b+88.5,cx-20,cx+20);vl(cx-9,b+99.5,b+105);vl(cx+9,b+99.5,b+105);hl(b+99.5,cx-9,cx+9);dot(cx,b+94);arc(cx,b+94,9,Math.PI+.65,Math.PI+2.49);
+g.fillStyle="rgba(255,255,255,.3)";g.fillRect((cx-4)|0,row(b)|0,8,3);g.fillStyle="#fff";g.fillRect((cx-4)|0,row(b)|0,1,3);g.fillRect((cx+3)|0,row(b)|0,1,3);g.fillStyle="rgba(255,255,255,.92)"}
+if(!lock){const bx=(cw>>1)-3,by=(PY|0)-3,hop=Math.abs(Math.sin(now/450))*2|0,pal=gold?{o:"#ffb300",w:"#ffe27a",k:"#7a4a00"}:{o:"#9db4c4",w:"#ffffff",k:"#10161d"};
+g.fillStyle="rgba(0,0,0,.28)";g.fillRect(bx+1,by+8,5,1);
+if(gold){g.fillStyle="rgba(255,200,61,.3)";g.fillRect(bx-3,by-3-hop,13,13)}
+BALL.forEach((rw,y)=>[...rw].forEach((c,x)=>{if(c!=="."){g.fillStyle=pal[c];g.fillRect(bx+x,by+y-hop,1,1)}}))}
+requestAnimationFrame(paint)}
+requestAnimationFrame(paint);
+function setDepth(m){const f=Math.min(1,m/MAXD);$("ball").style.cssText=`top:${(1-f)*100}%;transform:rotate(${f*1440}deg)`;tween(shown,m,1700,v=>$("m").textContent=fmt(v));shown=m}
+function best(v){try{const b=+localStorage.getItem("longball-best")||0;if(v!=null&&v>b){localStorage.setItem("longball-best",v);return v}return b}catch(e){return v||0}}
+function pips(){$("pl").textContent=Q?`PROMPT ${Math.min(res.length+1,7)} / 7`:"PROMPT";$("pips").innerHTML=Q?Q.map((_,k)=>{const r=res[k];return`<i class="${r?(r.hit?"c"+r.t:"cm"):k===i?"on":""}"></i>`}).join(""):""}
+function intro(){clearInterval(timer);document.body.classList.remove("play","low");Q=null;res=[];pips();setDepth(0);const b=best(),st=store("longball-streak"),td=store("longball-today"),streak=st&&st.last>=DAY-1?st.n:0;
+$("main").innerHTML=`<div class="hero"><h1 class="logo">LONG<br>BALL</h1><p class="sub">7 prompts · 25 seconds each · rarer answers go further</p></div>
+<div class="px card"><div class="lab">DAILY MATCH #${NUM}</div><p class="note" style="margin:8px 0 4px">${td&&td.day===DAY?`Today: ${fmt(td.d)} m ${td.grid}`:"Name it before the final whistle."}${streak?` Streak: ${streak} day${streak>1?"s":""}.`:""}${b?` Longest: ${fmt(b)} m.`:""}</p><div class="leg">${LEAGUES.map((l,k)=>`<span class="lg lg${k}">${l} ${PTS[k]}</span>`).join("")}</div><p class="note" style="margin:6px 0 0">Rarer answer, higher league, longer ball. Every point is one metre. Rarity uses a built-in sample, not live players.</p></div>
+<button class="wide" id="d">▲ KICK OFF ▲</button><div class="row"><button class="go" id="u">FRIENDLY</button></div>`;$("d").onclick=()=>{tone(523,.08);start(true)};$("u").onclick=()=>{tone(523,.08);start(false)}}
+function start(d){daily=d;Q=pick(d?DAY:Math.floor(Math.random()*1e9));i=0;total=0;res=[];document.body.classList.add("play");setDepth(0);gold=false;$("ball").classList.remove("gold");$("pt").textContent=RANKS[0][1];ask()}
+function ask(){pips();pend=null;document.body.classList.remove("low");
+$("main").innerHTML=`<div class="px card"><div class="lab">PROMPT ${i+1} OF 7</div><h2>${Q[i].q}</h2><div class="note">▲ rarer answers go further ▲</div><p class="cd" id="cd" aria-live="polite">kick-off in 3</p></div>
+<div class="ib"><div class="tm px" id="t">25</div><input id="in" disabled autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="type one answer…" aria-label="Your answer"><button class="pk" id="go" disabled style="margin:0">SHOOT</button></div><div class="bar" id="bar"><i id="fill"></i></div><div class="sg" id="sg" aria-live="polite"></div><div class="row"><button id="pass" disabled>PASS</button></div>`;
+clearInterval(timer);let c=3;tone(440,.06);timer=setInterval(()=>{c--;if(c>0){$("cd").textContent=`kick-off in ${c}`;tone(440,.06)}else{clearInterval(timer);go()}},RM?250:1000)}
+function go(){const inp=$("in");$("cd").remove();[inp,$("go"),$("pass")].forEach(e=>e.disabled=false);inp.focus();t0=Date.now();whistle();let sec=26;
+inp.onkeydown=e=>{if(e.key==="Enter")attempt(inp.value)};inp.oninput=()=>{pend=null;$("sg").textContent=""};$("go").onclick=()=>attempt(inp.value);$("pass").onclick=()=>submit("");
+timer=setInterval(()=>{const left=LIMIT-(Date.now()-t0);if(left<=0){submit($("in")?$("in").value:"",1)}else{$("fill").style.transform=`scaleX(${left/LIMIT})`;const s=Math.ceil(left/1000);$("t").textContent=s;const lo=left<=5000;$("bar").classList.toggle("low",lo);document.body.classList.toggle("low",lo);if(lo&&s!==sec)tone(200,.07,"sawtooth",.03);sec=s}},80)}
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,x)=>[x]);for(let y=1;y<=b.length;y++)d[0][y]=y;for(let x=1;x<=a.length;x++)for(let y=1;y<=b.length;y++)d[x][y]=Math.min(d[x-1][y]+1,d[x][y-1]+1,d[x-1][y-1]+(a[x-1]===b[y-1]?0:1));return d[a.length][b.length]};
+function fuzzy(q,k){if(k.length<4)return null;let bst=null,bd=9;q.a.forEach(a=>a.k.forEach(x=>{if(x.length<4)return;const d=lev(k,x);if(d<bd&&d<=(x.length>=8?2:1)){bd=d;bst=a}}));return bst}
+function attempt(v){const k=norm(v);if(!k)return;const q=Q[i];if(q.a.some(a=>a.k.includes(k)))return submit(v);const f=fuzzy(q,k);if(!f)return submit(v);if(pend&&pend.k===k)return submit(v,0,f);pend={k};$("sg").textContent=`“${v.trim()}” → “${f.n}”. Submit again to confirm, or edit.`;tone(330,.1)}
+function submit(v,late,fz){clearInterval(timer);const q=Q[i],k=norm(v),m=k&&(q.a.find(a=>a.k.includes(k))||fz||(late&&fuzzy(q,k)));
+const r=m?(t=>({hit:1,s:m.s,t,pts:PTS[t],n:m.n}))(leagueOf(m.s)):{hit:0,pts:0,v:v.trim(),late};
+res.push(r);total+=r.pts;document.body.classList.remove("low");tone(r.hit?600:140,.12,r.hit?"square":"sawtooth");reveal(r)}
+function reveal(r){const q=Q[i];$("main").innerHTML="";plunge(r,total-r.pts,q,i===6)}
+function plunge(r,from,q,last){
+const gain=r.pts,hit=r.hit,H=innerHeight,PY=H*.4,LC=["#b3bec6","#74b9e8","#5b9be0","#8a97e8","#ffc83d"],cls=hit?"lg"+r.t:"lgm";
+const lines=PTS.map(p=>from+p),feats=[],orbN=hit?2+r.t*2:0;
+for(let k=Math.floor((Z0+from-20)/105);k<=Math.floor((Z0+from+gain+140)/105);k++)PF.forEach(([p,t])=>{const dz=k*105+p-Z0;if(dz>from-15&&dz<from+gain+130)feats.push([dz,t])});
+const bs=Array.from({length:22},()=>{const sp=.8+Math.random()*.8,y0=Math.random()*H;return{x:Math.random()*100,sp,d:from+(PY-y0)/(S*sp*1.2)}});
+const top3=q.a.slice(0,3).map(a=>`${esc(a.n)} ${a.s}%`).join(", ");
+const body=hit?`${r.t===4?'<div class="goal">GOAL!</div>':""}<div class="rt lg ${cls}">${LEAGUES[r.t]}</div><p class="ra">“${esc(r.n)}”</p><p class="rp">+${r.pts} PTS<br>${r.pts} M UPFIELD</p><p class="rn">About ${r.s}% of players said this.<br>Most common: ${top3}</p>`:`<div class="rt lg lgm">${r.late&&!r.v?"Out of time":r.v?"Not on our list":"No answer"}</div>${r.v?`<p class="ra">“${esc(r.v)}”</p>`:""}<p class="rp">+0 PTS</p><p class="rn">The ball goes nowhere.<br>Most common: ${top3}</p>`;
+const sc=document.createElement("div");sc.id="scene";
+sc.innerHTML=lines.map((d,k)=>`<div class="ln" style="color:${LC[k]}"><span>${LEAGUES[k].toUpperCase()} ${PTS[k]}</span></div>`).join("")+feats.map(f=>`<div class="fc">${f[1]}</div>`).join("")+bs.map(b=>`<i class="pb" style="left:${b.x}%"></i>`).join("")
++`<div class="pq lg ps ${cls}" id="pq">${esc(hit?r.n:(r.v||"No answer"))} ▲</div><div class="pbl${gold?" gold":""}" id="pbl">⚽</div>`+Array.from({length:orbN},()=>`<i class="orb" style="background:${LC[r.t]}"></i>`).join("")
++`<div class="skip" id="sk">tap to skip</div><div class="rv" id="rv"><div class="rvp px">${body}</div><button class="desc" id="nx">${last?"FULL TIME":"KICK ON"} ▶</button></div>`;
+document.body.appendChild(sc);
+const Ls=sc.querySelectorAll(".ln"),Fs=sc.querySelectorAll(".fc"),Bs=sc.querySelectorAll(".pb"),Os=sc.querySelectorAll(".orb"),pq=$("pq"),pbl=$("pbl"),rv=$("rv");
+const dur=RM?0:hit?(2.6+3*r.pts/100)*1000:900,st=performance.now(),crossed=[],ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;let skip=0,done=0;lock=1;
+const puff=c=>{if(RM)return;const e=document.createElement("i");e.className="pf";e.style.cssText=`top:${PY-15}px;border-color:${c}`;e.onanimationend=()=>e.remove();sc.appendChild(e)};
+sc.onclick=()=>{skip=1};
+$("nx").onclick=()=>{done=2;lock=0;sc.remove();tone(523,.06);if(last)finish();else{i++;ask()}};
+function end(){done=1;lock=0;pips();$("pt").textContent=rankOf(total)[1];$("sk").remove();sc.classList.add("dim");pq.classList.add("out");pbl.classList.add("mv");rv.classList.add("on");$("nx").focus();
+if(hit){tone(300+r.t*110,.2,"triangle",.06);if(r.t>=2)puff(LC[r.t]);if(r.t>=3)roar()}
+if(hit&&r.t===4){gold=true;$("ball").classList.add("gold");pbl.classList.add("gold");[880,1175,1568].forEach((f,k)=>tone(f,.25,"triangle",.06,k*.1));buzz([30,40,60]);if(!RM){const gf=document.createElement("div");gf.className="gfl";gf.onanimationend=()=>gf.remove();sc.appendChild(gf);for(let j=0;j<14;j++){const an=j/14*6.283,e=document.createElement("i");e.className="sp2";e.style.cssText=`top:${PY}px;--dx:${Math.cos(an)*90}px;--dy:${Math.sin(an)*90}px`;e.onanimationend=()=>e.remove();sc.appendChild(e)}}}}
+function frame(now){if(done===2)return;
+let k=dur?Math.min(1,(now-st)/dur):1;if(skip)k=1;
+const d=from+gain*ease(k),f=Math.min(1,d/MAXD),dv=d+(now-st)/1000*6;
+if(!done)camD=d;$("m").textContent=fmt(d);$("ball").style.cssText=`top:${(1-f)*100}%;transform:rotate(${f*1440}deg)`;shown=d;
+Ls.forEach((el,j)=>{el.style.transform=`translateY(${PY-(lines[j]-d)*S}px)`;if(hit&&j<=r.t&&!crossed[j]&&d>=lines[j]-.5){crossed[j]=1;el.classList.add("hit");puff(LC[j]);tone(260+j*130,.14,"triangle",.05);buzz(12)}});
+Fs.forEach((el,j)=>el.style.transform=`translateY(${PY-(feats[j][0]-d)*S}px)`);
+Bs.forEach((el,j)=>{const b=bs[j],m=S*b.sp*1.2;let y=PY-(b.d-dv)*m;if(y>H+20){b.d=dv+(PY+20)/m;b.x=Math.random()*100;el.style.left=b.x+"%";y=PY-(b.d-dv)*m}el.style.transform=`translate(${Math.sin(now/700+j)*4}px,${y}px)`});
+const ap=Math.min(1,(now-st)/450),ay=H*.14+(PY-H*.14)*(1-Math.pow(1-ap,3)),wob=hit?Math.sin(now/260)*4*(1-k*.7):0,shk=hit?0:Math.sin(now/40)*8*(1-k);
+pq.style.transform=`translate(calc(-50% + ${shk}px),${ay}px) rotate(${wob}deg)`;
+const cx=done?0:pq.offsetWidth/2+26,cy=done?PY-120:ay-28,by=cy+Math.sin(now/300)*5;
+pbl.style.transform=`translate(${cx-15}px,${by}px)`;
+Os.forEach((el,j)=>{const an=now/320+j*6.283/Os.length;el.style.transform=`translate(${cx+Math.cos(an)*26}px,${by+14+Math.sin(an)*16}px)`});
+if(k>=1&&!done)end();
+if(!RM&&sc.isConnected)requestAnimationFrame(frame)}
+if(RM)frame(performance.now());else requestAnimationFrame(frame)}
+function finish(){pips();const d=total,rk=rankOf(d);best(d);
+const grid=res.map(r=>r.hit?EMO[r.t]:"🟥").join("");const text=`Long Ball #${NUM}${daily?"":" (friendly)"}\n${fmt(d)} m, ${rk[2]}\n${grid}`;
+if(daily){let st=store("longball-streak")||{n:0,last:0};if(st.last!==DAY){st.n=st.last===DAY-1?st.n+1:1;st.last=DAY}store("longball-streak",st);store("longball-today",{day:DAY,d,grid})}
+const rows=res.map((r,k)=>`<div><span>${esc(Q[k].q.replace(/^Name (a|an) /,""))}</span><b>${r.hit?esc(r.n)+", "+r.pts+" m":"0 m"}</b></div>`).join("");
+$("main").innerHTML=`<div class="px card"><div class="lab">FULL TIME</div><div class="big" id="big">0 m</div><h2>${rk[2]}</h2><p class="note">That’s ${(d/105).toFixed(1)} pitch lengths.</p><div class="grid">${grid}</div><div class="rows">${rows}</div><pre>${esc(text)}</pre><div class="row"><button class="pk go" id="cp">COPY RESULT</button><button class="go" id="again">PLAY AGAIN</button></div></div>`;
+tween(0,d,1800,v=>$("big").textContent=fmt(v)+" m");tone(660,.15,"triangle");
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(text);$("cp").textContent="COPIED"}catch(e){$("cp").textContent="SELECT TEXT"}};$("again").onclick=intro}
+setTimeout(()=>{intro();$("splash").classList.add("out")},RM?100:1900);
+</script>
+</body>
+</html>
